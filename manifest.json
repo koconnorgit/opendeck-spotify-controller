@@ -58,7 +58,7 @@
       "States": [{}]
     },
     {
-      "Icon": "img/icon",
+      "Icon": "img/art-1x1",
       "Name": "Album Art 1x1",
       "UUID": "com.opendeck.spotify-controller.art-1x1",
       "Tooltip": "Display full album art on a single button.",
@@ -66,7 +66,7 @@
       "States": [{}]
     },
     {
-      "Icon": "img/icon",
+      "Icon": "img/art-2x2",
       "Name": "Album Art 2x2",
       "UUID": "com.opendeck.spotify-controller.art-2x2",
       "Tooltip": "Album art spread across 4 buttons. Place 4 copies in a 2x2 block.",
@@ -74,7 +74,7 @@
       "States": [{}]
     },
     {
-      "Icon": "img/icon",
+      "Icon": "img/art-3x3",
       "Name": "Album Art 3x3",
       "UUID": "com.opendeck.spotify-controller.art-3x3",
       "Tooltip": "Album art spread across 9 buttons. Place 9 copies in a 3x3 block.",
@@ -82,7 +82,7 @@
       "States": [{}]
     },
     {
-      "Icon": "img/icon",
+      "Icon": "img/art-4x4",
       "Name": "Album Art 4x4",
       "UUID": "com.opendeck.spotify-controller.art-4x4",
       "Tooltip": "Album art spread across 16 buttons. Place 16 copies in a 4x4 block.",

@@ -42,6 +42,7 @@ PLUGIN_DIR=~/.config/opendeck/plugins/com.opendeck.spotify-controller.sdPlugin
 mkdir -p "$PLUGIN_DIR"
 cp target/release/oa-spotify-controller "$PLUGIN_DIR/oa-spotify-controller-x86_64-unknown-linux-gnu"
 cp manifest.json "$PLUGIN_DIR/"
+cp -r img "$PLUGIN_DIR/"
 ```
 
 3. **Restart OpenDeck.** The "Spotify Controller" category will appear in the action list.
