@@ -7,7 +7,7 @@ An [OpenDeck](https://github.com/nekename/OpenDeck) plugin that gives you full c
 - **Play / Pause** button — toggles playback, icon reflects current state
 - **Next Track** / **Previous Track** buttons
 - **Encoder dial** (Stream Deck + / + XL) — rotate to adjust volume, press to play/pause
-- **LCD display** — shows album art, track title, and artist alongside a volume bar and percent readout
+- **LCD display** — shows album art, track title, and artist alongside a track progress bar, volume bar, and percent readout
 - **Scrolling text** — long titles and artist names scroll smoothly on the LCD
 - **Multi-button album art** — tile the currently-playing album art across 1×1, 2×2, 3×3, or 4×4 blocks of buttons
 - **Auto-detection** — buttons dim automatically when Spotify isn't running and light up when it launches

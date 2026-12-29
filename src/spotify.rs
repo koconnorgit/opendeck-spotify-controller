@@ -27,6 +27,11 @@ trait Player {
     #[zbus(property)]
     fn metadata(&self) -> zbus::Result<HashMap<String, OwnedValue>>;
 
+    /// Playback position in microseconds. MPRIS never signals changes to this
+    /// property, so it must not be served from zbus's property cache.
+    #[zbus(property(emits_changed_signal = "false"))]
+    fn position(&self) -> zbus::Result<i64>;
+
     #[zbus(property)]
     fn volume(&self) -> zbus::Result<f64>;
 
@@ -40,6 +45,8 @@ pub struct TrackInfo {
     pub artist: String,
     pub album: String,
     pub art_url: Option<String>,
+    /// Track length in microseconds, if Spotify reported one.
+    pub length_us: Option<u64>,
 }
 
 #[derive(Clone, Debug)]
@@ -47,6 +54,18 @@ pub struct SpotifyState {
     pub playing: bool,
     pub track: TrackInfo,
     pub volume: f64,
+    /// Playback position in microseconds, if Spotify reported one.
+    pub position_us: Option<u64>,
+}
+
+impl SpotifyState {
+    /// Fraction of the current track that has played (0.0..=1.0), or `None`
+    /// when the position or track length is unknown.
+    pub fn progress(&self) -> Option<f32> {
+        let length = self.track.length_us.filter(|&l| l > 0)?;
+        let position = self.position_us?;
+        Some((position as f64 / length as f64).clamp(0.0, 1.0) as f32)
+    }
 }
 
 impl Default for SpotifyState {
@@ -55,6 +74,7 @@ impl Default for SpotifyState {
             playing: false,
             track: TrackInfo::default(),
             volume: 0.5,
+            position_us: None,
         }
     }
 }
@@ -120,6 +140,7 @@ pub async fn poll_state() -> Option<SpotifyState> {
         .unwrap_or(false);
 
     let volume = proxy.volume().await.unwrap_or(0.5);
+    let position_us = proxy.position().await.ok().map(|p| p.max(0) as u64);
 
     let track = match proxy.metadata().await {
         Ok(meta) => parse_metadata(&meta),
@@ -130,6 +151,7 @@ pub async fn poll_state() -> Option<SpotifyState> {
         playing,
         track,
         volume,
+        position_us,
     })
 }
 
@@ -140,12 +162,14 @@ fn parse_metadata(meta: &HashMap<String, OwnedValue>) -> TrackInfo {
         .unwrap_or_default();
     let album = extract_string(meta, "xesam:album").unwrap_or_default();
     let art_url = extract_string(meta, "mpris:artUrl").map(|url| fix_art_url(&url));
+    let length_us = extract_micros(meta, "mpris:length");
 
     TrackInfo {
         title,
         artist,
         album,
         art_url,
+        length_us,
     }
 }
 
@@ -153,6 +177,15 @@ fn extract_string(meta: &HashMap<String, OwnedValue>, key: &str) -> Option<Strin
     let val = meta.get(key)?;
     // OwnedValue -> &str via try_into or downcast
     String::try_from(val.clone()).ok()
+}
+
+/// The MPRIS spec types `mpris:length` as a signed 64-bit integer, but Spotify
+/// sends it unsigned, so accept either.
+fn extract_micros(meta: &HashMap<String, OwnedValue>, key: &str) -> Option<u64> {
+    let val = meta.get(key)?;
+    u64::try_from(val)
+        .ok()
+        .or_else(|| i64::try_from(val).ok().map(|v| v.max(0) as u64))
 }
 
 fn extract_string_array(meta: &HashMap<String, OwnedValue>, key: &str) -> Option<Vec<String>> {

@@ -387,10 +387,11 @@ pub fn inactive_encoder_lcd() -> Result<String> {
 // Layout (top-left origin):
 //   - Album art: 96x96, x=2..98, y=2..98
 //   - Right column: x=102..198 (96px wide, 4px side padding → 88px content)
-//       - Title:   y=2,  22px, scrolls if overflowing
-//       - Artist:  y=28, 14px, scrolls if overflowing
-//       - Vol bar: x=108..192 (84px), y=54, h=12, radius 6 (Spotify green)
-//       - Percent: y=70, 20px, centered
+//       - Progress: x=106..194 (88px), y=2, h=3, track position
+//       - Title:   y=5,  22px, scrolls if overflowing
+//       - Artist:  y=31, 14px, scrolls if overflowing
+//       - Vol bar: x=108..192 (84px), y=57, h=12, radius 6 (Spotify green)
+//       - Percent: y=73, 20px, centered
 //   - Whole image dimmed to ~0.45 when paused.
 
 // Font sizes and content width used by both gfx and scroll modules.
@@ -408,23 +409,37 @@ const COL_PAD: u32 = 4;
 const COL_X: u32 = RIGHT_X + COL_PAD;      // 106
 const COL_W: u32 = RIGHT_W - COL_PAD * 2;  // 88
 
-const TITLE_Y: u32 = 2;
-const ARTIST_Y: u32 = 28;
+const TITLE_Y: u32 = 5;
+const ARTIST_Y: u32 = 31;
 
 const BAR_X: u32 = RIGHT_X + 6; // 108
 const BAR_W: u32 = RIGHT_W - 12; // 84
-const BAR_Y: u32 = 54;
+const BAR_Y: u32 = 57;
 const BAR_H: u32 = 12;
 const BAR_RADIUS: u32 = 6;
 
-const PCT_Y: u32 = 70;
+const PCT_Y: u32 = 73;
 const PCT_SIZE: f32 = 20.0;
+
+const PROGRESS_X: u32 = COL_X;
+const PROGRESS_W: u32 = COL_W;
+const PROGRESS_Y: u32 = 2;
+const PROGRESS_H: u32 = 3;
+
+/// Width in pixels of the filled part of the track progress bar. Callers use
+/// this to redraw only when the bar would visibly move.
+pub fn lcd_progress_px(progress: Option<f32>) -> Option<u32> {
+    progress.map(|p| (p.clamp(0.0, 1.0) * PROGRESS_W as f32).round() as u32)
+}
 
 /// Render the 200x100 encoder LCD: album art on the left, title/artist/volume
 /// bar/percent in the right column.
 ///
 /// `title_scroll` / `artist_scroll`: pixel offsets for scrolling text.
 /// Pass `None` to center-fit (static), or `Some((offset, text_width))` to scroll.
+///
+/// `progress`: fraction of the track played (0.0..=1.0), drawn as a thin bar
+/// along the top of the right column. `None` hides the bar.
 pub fn render_encoder_lcd(
     title: &str,
     artist: &str,
@@ -433,6 +448,7 @@ pub fn render_encoder_lcd(
     is_playing: bool,
     title_scroll: Option<(f32, f32)>,
     artist_scroll: Option<(f32, f32)>,
+    progress: Option<f32>,
 ) -> Result<String> {
     let mut img = RgbaImage::from_pixel(LCD_WIDTH, LCD_HEIGHT, Rgba([18, 18, 18, 255]));
 
@@ -490,6 +506,12 @@ pub fn render_encoder_lcd(
     // --- Percent readout ---
     let pct_str = format!("{}%", volume_percent.round() as i32);
     draw_text_centered(&mut img, &pct_str, COL_X, PCT_Y, COL_W, PCT_SIZE, title_color);
+
+    // --- Track progress bar ---
+    if let Some(filled) = lcd_progress_px(progress) {
+        fill_rect(&mut img, track_color, PROGRESS_X, PROGRESS_Y, PROGRESS_W, PROGRESS_H);
+        fill_rect(&mut img, fill_color, PROGRESS_X, PROGRESS_Y, filled, PROGRESS_H);
+    }
 
     // --- Dim overlay when paused ---
     if !is_playing {

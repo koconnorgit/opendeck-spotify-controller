@@ -436,6 +436,7 @@ async fn update_encoder_lcd(instance: &Instance) {
         state.playing,
         title_scroll,
         artist_scroll,
+        state.progress(),
     ) {
         Ok(uri) => {
             let _ = instance.set_image(Some(uri), None).await;
@@ -468,6 +469,7 @@ async fn monitoring_loop() {
     let mut prev_playing = false;
     let mut prev_title = String::new();
     let mut prev_volume: f64 = -1.0;
+    let mut prev_progress_px: Option<u32> = None;
     let mut prev_running = false;
 
     loop {
@@ -486,6 +488,7 @@ async fn monitoring_loop() {
                 prev_playing = state.playing;
                 prev_title = state.track.title.clone();
                 prev_volume = state.volume;
+                prev_progress_px = gfx::lcd_progress_px(state.progress());
                 drop(state);
                 update_all_ui().await;
             } else {
@@ -507,12 +510,21 @@ async fn monitoring_loop() {
             || state.track.title != prev_title
             || (state.volume - prev_volume).abs() > 0.005;
 
+        // The progress bar moves far more often than anything else, so it only
+        // repaints the LCDs, and only when the fill advances by a whole pixel.
+        let progress_px = gfx::lcd_progress_px(state.progress());
+        let progress_moved = progress_px != prev_progress_px;
+        prev_progress_px = progress_px;
+
         if changed {
             prev_playing = state.playing;
             prev_title = state.track.title.clone();
             prev_volume = state.volume;
             drop(state);
             update_all_ui().await;
+        } else if progress_moved {
+            drop(state);
+            update_all_encoder_lcds().await;
         }
     }
 }

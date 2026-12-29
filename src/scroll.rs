@@ -162,6 +162,7 @@ async fn scroll_tick() {
         state.playing,
         title_scroll,
         artist_scroll,
+        state.progress(),
     ) else {
         return;
     };
